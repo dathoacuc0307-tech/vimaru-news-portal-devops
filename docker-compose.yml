@@ -1,0 +1,53 @@
+services:
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: vimaru-auth-service
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      JWT_SECRET: ${JWT_SECRET:-vimaru-news-portal-secret-2026}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+    networks:
+      - vimaru-network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vimaru-backend
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:-vimaru-news-portal-secret-2026}
+    volumes:
+      - ./backend/data:/app/data
+    networks:
+      - vimaru-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000/api}
+        VITE_AUTH_BASE_URL: ${VITE_AUTH_BASE_URL:-http://localhost:5000/api}
+    container_name: vimaru-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+      - auth-service
+    networks:
+      - vimaru-network
+    restart: unless-stopped
+
+networks:
+  vimaru-network:
+    driver: bridge
